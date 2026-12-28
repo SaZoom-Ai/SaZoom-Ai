@@ -1,16 +1,13 @@
-## Hi there 👋
+# Sazoom AI — Free 2x/4x Image Upscaler
 
-<!--
-**SaZoom-Ai/SaZoom-Ai** is a ✨ _special_ ✨ repository because its `README.md` (this file) appears on your GitHub profile.
+Client-side web app for upscaling images (2x / 4x) with PNG, JPG, and WEBP export, Adobe Stock Ready preset (4 MP check), and a demo Admin Dashboard.
 
-Here are some ideas to get you started:
+## Files
+- `index.html` — Complete website (HTML + CSS + JS)
+- `README.md` — Project description
 
-- 🔭 I’m currently working on ...
-- 🌱 I’m currently learning ...
-- 👯 I’m looking to collaborate on ...
-- 🤔 I’m looking for help with ...
-- 💬 Ask me about ...
-- 📫 How to reach me: ...
-- 😄 Pronouns: ...
-- ⚡ Fun fact: ...
--->
+## Deploy to GitHub Pages
+1. Create a new repository on GitHub (e.g. `sazoom-ai`).
+2. Upload `index.html` and `README.md` to the repository root.
+3. Go to **Settings → Pages → Branch: main → Save**.
+4. Your site will be live shortly at `https://<username>.github.io/sazoom-ai/`.
