@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sazoom AI — Unlimited Image Upscaler</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 20px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 800px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.85rem;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    select, input[type="file"], input[type="email"], input[type="password"], button {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f172a;
+      color: var(--text);
+      font-size: 0.95rem;
+    }
+
+    .upload-box {
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .upload-box input[type="file"] {
+      margin-top: 10px;
+      cursor: pointer;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 0;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: auto;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    button {
+      cursor: pointer;
+      font-weight: 600;
+      width: auto;
+      padding: 9px 16px;
+      transition: background 0.15s ease;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-danger {
+      background: transparent;
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.15);
+    }
+
+    .status {
+      font-size: 0.9rem;
+      color: var(--success);
+      margin-top: 12px;
+    }
+
+    .results-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .result-info {
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+
+    .result-meta {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+
+    .stat-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat-box .num {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .admin-section h2 {
+      font-size: 1.15rem;
+    }
+
+    .auth-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Sazoom AI Upscaler</h1>
+      <p>2x ও 4x আনলিমিটেড ইমেজ আপস্কেলার — PNG, JPG ও WEBP এক্সপোর্ট (মেমোরি সেফ Queue সিস্টেম)</p>
+    </header>
+
+    <div class="card">
+      <div class="controls">
+        <div>
+          <label for="scaleSelect">আপস্কেল সাইজ</label>
+          <select id="scaleSelect">
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+        <div>
+          <label for="formatSelect">এক্সপোর্ট ফরম্যাট</label>
+          <select id="formatSelect">
+            <option value="image/png">PNG</option>
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WEBP</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="upload-box">
+        <div>একটি বা একাধিক ছবি সিলেক্ট করুন (কোনো লিমিট নেই)</div>
+        <input type="file" id="fileInput" accept="image/*" multiple />
+      </div>
+
+      <div class="toolbar">
+        <label class="checkbox-label">
+          <input type="checkbox" id="autoDownloadToggle" />
+          আপস্কেল শেষ হলে অটো-ডাউনলোড
+        </label>
+        <div class="btn-row">
+          <button type="button" id="clearBtn" class="btn-danger">Clear All</button>
+        </div>
+      </div>
+
+      <div id="statusText" class="status">Ready for unlimited uploads</div>
+    </div>
+
+    <div class="card">
+      <div id="results" class="results-list"></div>
+    </div>
+
+    <!-- Admin Dashboard (Supabase Auth + RLS ready) -->
+    <section class="card admin-section" id="adminCard">
+      <div class="toolbar" style="margin-top: 0;">
+        <h2>Admin Dashboard (Supabase)</h2>
+        <button type="button" id="toggleAdminBtn">Admin Panel</button>
+      </div>
+
+      <div id="adminPanel" hidden>
+        <p class="result-meta" id="adminAuthStatus" style="margin-top: 8px;">
+          Status: Local Fallback চালু আছে (Supabase URL ও Anon Key বসালে লাইভ ডেটাবেস চালু হবে)।
+        </p>
+
+        <div id="adminLoginBox" class="auth-grid" hidden>
+          <input type="email" id="adminEmail" placeholder="Admin Email" />
+          <input type="password" id="adminPassword" placeholder="Admin Password" />
+          <button type="button" id="adminLoginBtn" class="btn-primary">Sign In</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="result-meta">Total Upscales</div>
+            <div class="num" id="statTotal">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="result-meta">2x Count</div>
+            <div class="num" id="stat2x">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="result-meta">4x Count</div>
+            <div class="num" id="stat4x">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="result-meta">Last Event</div>
+            <div class="num" id="statLast" style="font-size: 1rem; margin-top: 10px;">-</div>
+          </div>
+        </div>
+
+        <div class="btn-row">
+          <button type="button" id="refreshStatsBtn" class="btn-primary">Refresh Stats</button>
+          <button type="button" id="resetStatsBtn" class="btn-danger">Reset Counter</button>
+          <button type="button" id="adminLogoutBtn" class="btn-danger" hidden>Sign Out</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. SUPABASE CONFIG (এখানে আপনার Supabase Project URL ও Anon Key বসাবেন)
+    // =========================================================================
+    const SUPABASE_CONFIG = {
+      url: '',
+      anonKey: '',
+    };
+
+    const LOCAL_STATS_KEY = 'sazoom_ai_local_stats_v1';
+
+    function getLocalStats() {
+      try {
+        return JSON.parse(localStorage.getItem(LOCAL_STATS_KEY)) || { total: 0, x2: 0, x4: 0, last: '-' };
+      } catch {
+        return { total: 0, x2: 0, x4: 0, last: '-' };
+      }
+    }
+
+    function saveLocalStats(stats) {
+      try {
+        localStorage.setItem(LOCAL_STATS_KEY, JSON.stringify(stats));
+      } catch (e) {
+        console.warn('Local stats save skipped:', e);
+      }
+    }
+
+    function renderStats(stats) {
+      document.getElementById('statTotal').textContent = stats.total ?? 0;
+      document.getElementById('stat2x').textContent = stats.x2 ?? 0;
+      document.getElementById('stat4x').textContent = stats.x4 ?? 0;
+      document.getElementById('statLast').textContent = stats.last || '-';
+    }
+
+    // =========================================================================
+    // 2. CORE MEMORY-SAFE QUEUE UPSCALER
+    // =========================================================================
+    class SazoomUpscaler {
+      constructor(options = {}) {
+        this.maxCanvasSide = options.maxCanvasSide || 16384;
+        this.queue = [];
+        this.isProcessing = false;
+        this.activeObjectUrls = new Set();
+        this.onQueueUpdate = options.onQueueUpdate || (() => {});
+        this.onItemComplete = options.onItemComplete || (() => {});
+        this.onError = options.onError || (() => {});
+      }
+
+      enqueueFiles(files, inputElement = null, scale = 2, format = 'image/png', quality = 0.94) {
+        const fileArray = Array.from(files || []);
+        const validFiles = fileArray.filter((f) => f.type.startsWith('image/'));
+
+        for (const file of validFiles) {
+          this.queue.push({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+            file,
+            scale: scale === 4 ? 4 : 2,
+            format,
+            quality,
+            status: 'queued',
+          });
+        }
+
+        // একই বা নতুন ছবি আবার আপলোড করার জন্য ইনপুট রিসেট
+        if (inputElement) {
+          inputElement.value = '';
+        }
+
+        this.onQueueUpdate(this.getStatus());
+        this.processNext();
+      }
+
+      getStatus() {
+        return {
+          pending: this.queue.length,
+          processing: this.isProcessing,
+        };
+      }
+
+      async processNext() {
+        if (this.isProcessing || this.queue.length === 0) return;
+
+        this.isProcessing = true;
+        const job = this.queue.shift();
+        this.onQueueUpdate(this.getStatus());
+
+        try {
+          const result = await this.upscaleSingleFile(job);
+          this.onItemComplete(result);
+        } catch (err) {
+          this.onError({ id: job.id, fileName: job.file.name, error: err });
+        } finally {
+          this.isProcessing = false;
+          this.onQueueUpdate(this.getStatus());
+          setTimeout(() => this.processNext(), 30);
+        }
+      }
+
+      async upscaleSingleFile(job) {
+        const { file, scale, format, quality } = job;
+        const bitmap = await createImageBitmap(file);
+
+        try {
+          let targetW = bitmap.width * scale;
+          let targetH = bitmap.height * scale;
+
+          if (targetW > this.maxCanvasSide || targetH > this.maxCanvasSide) {
+            const ratio = Math.min(this.maxCanvasSide / targetW, this.maxCanvasSide / targetH);
+            targetW = Math.floor(targetW * ratio);
+            targetH = Math.floor(targetH * ratio);
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW;
+          canvas.height = targetH;
+
+          const ctx = canvas.getContext('2d', { alpha: format === 'image/png' });
+          ctx.imageSmoothingEnabled = true;
+          ctx.imageSmoothingQuality = 'high';
+          ctx.drawImage(bitmap, 0, 0, targetW, targetH);
+
+          const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(
+              (b) => (b ? resolve(b) : reject(new Error('Export failed'))),
+              format,
+              format === 'image/png' ? undefined : quality
+            );
+          });
+
+          // ক্যানভাস RAM দ্রুত ক্লিয়ার করা
+          canvas.width = 0;
+          canvas.height = 0;
+
+          const downloadUrl = URL.createObjectURL(blob);
+          this.activeObjectUrls.add(downloadUrl);
+
+          const ext = format === 'image/jpeg' ? 'jpg' : format === 'image/webp' ? 'webp' : 'png';
+          const baseName = file.name.replace(/\.[^/.]+$/, '');
+
+          return {
+            id: job.id,
+            fileName: `${baseName}_${scale}x.${ext}`,
+            scale,
+            format: ext,
+            width: targetW,
+            height: targetH,
+            sizeBytes: blob.size,
+            url: downloadUrl,
+          };
+        } finally {
+          if (typeof bitmap.close === 'function') {
+            bitmap.close();
+          }
+        }
+      }
+
+      releaseUrl(url) {
+        if (url && this.activeObjectUrls.has(url)) {
+          URL.revokeObjectURL(url);
+          this.activeObjectUrls.delete(url);
+        }
+      }
+
+      // শুধু ছবি ও ক্যানভাস মেমোরি ক্লিয়ার (অ্যাডমিন সেশন বা কাউন্টার নষ্ট হবে না)
+      clearAllImagesAndQueue() {
+        this.queue = [];
+        for (const url of this.activeObjectUrls) {
+          URL.revokeObjectURL(url);
+        }
+        this.activeObjectUrls.clear();
+        document.querySelectorAll('canvas').forEach((c) => {
+          c.width = 0;
+          c.height = 0;
+        });
+        this.onQueueUpdate(this.getStatus());
+      }
+    }
+
+    function triggerDownload(url, fileName) {
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    function formatBytes(bytes) {
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    // =========================================================================
+    // 3. UI & EVENT BINDING
+    // =========================================================================
+    const fileInput = document.getElementById('fileInput');
+    const scaleSelect = document.getElementById('scaleSelect');
+    const formatSelect = document.getElementById('formatSelect');
+    const autoDownloadToggle = document.getElementById('autoDownloadToggle');
+    const clearBtn = document.getElementById('clearBtn');
+    const statusText = document.getElementById('statusText');
+    const results = document.getElementById('results');
+
+    const upscaler = new SazoomUpscaler({
+      onQueueUpdate: ({ pending, processing }) => {
+        statusText.textContent = processing
+          ? `Processing... (${pending} left in queue)`
+          : 'Ready for unlimited uploads';
+      },
+      onItemComplete: (item) => {
+        const row = document.createElement('div');
+        row.className = 'result-row';
+
+        const info = document.createElement('div');
+        info.className = 'result-info';
+        info.innerHTML = `<strong>${item.fileName}</strong><span class="result-meta">${item.width} × ${item.height} px • ${formatBytes(item.sizeBytes)}</span>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'result-actions';
+
+        const downloadBtn = document.createElement('button');
+        downloadBtn.type = 'button';
+        downloadBtn.className = 'btn-primary';
+        downloadBtn.textContent = 'Download';
+        downloadBtn.addEventListener('click', () => {
+          triggerDownload(item.url, item.fileName);
+        });
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.className = 'btn-danger';
+        removeBtn.textContent = 'Remove';
+        removeBtn.addEventListener('click', () => {
+          upscaler.releaseUrl(item.url);
+          row.remove();
+        });
+
+        actions.append(downloadBtn, removeBtn);
+        row.append(info, actions);
+        results.prepend(row);
+
+        // লোকাল ও Supabase কাউন্টার আপডেট
+        recordUpscaleEvent(item);
+
+        if (autoDownloadToggle.checked) {
+          triggerDownload(item.url, item.fileName);
+        }
+      },
+      onError: ({ fileName, error }) => {
+        alert(`${fileName} প্রসেস করা যায়নি: ${error.message}`);
+      },
+    });
+
+    fileInput.addEventListener('change', (e) => {
+      upscaler.enqueueFiles(
+        e.target.files,
+        fileInput,
+        Number(scaleSelect.value),
+        formatSelect.value,
+        0.94
+      );
+    });
+
+    clearBtn.addEventListener('click', () => {
+      upscaler.clearAllImagesAndQueue();
+      fileInput.value = '';
+      results.innerHTML = '';
+    });
+
+    // =========================================================================
+    // 4. SUPABASE & ADMIN DASHBOARD HOOKS
+    // =========================================================================
+    let supabaseClient = null;
+
+    async function initSupabaseIfConfigured() {
+      if (!SUPABASE_CONFIG.url || !SUPABASE_CONFIG.anonKey) return;
+      try {
+        const mod = await import('https://esm.sh/@supabase/supabase-js@2');
+        supabaseClient = mod.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+        document.getElementById('adminLoginBox').hidden = false;
+        updateAuthUi();
+      } catch (e) {
+        console.warn('Supabase SDK load failed:', e);
+      }
+    }
+
+    async function recordUpscaleEvent(item) {
+      const stats = getLocalStats();
+      stats.total += 1;
+      if (item.scale === 4) stats.x4 += 1;
+      else stats.x2 += 1;
+      stats.last = new Date().toLocaleTimeString();
+      saveLocalStats(stats);
+      renderStats(stats);
+
+      if (supabaseClient) {
+        try {
+          await supabaseClient.rpc('increment_upscale_stat', {
+            p_scale: item.scale,
+            p_format: item.format,
+          });
+        } catch (e) {
+          console.warn('Supabase stat RPC skipped:', e);
+        }
+      }
+    }
+
+    async function updateAuthUi() {
+      const authStatus = document.getElementById('adminAuthStatus');
+      const loginBox = document.getElementById('adminLoginBox');
+      const logoutBtn = document.getElementById('adminLogoutBtn');
+
+      if (!supabaseClient) {
+        authStatus.textContent = 'Status: Local Fallback চালু আছে (SUPABASE_CONFIG বসালে লাইভ Supabase চালু হবে)।';
+        loginBox.hidden = true;
+        logoutBtn.hidden = true;
+        return;
+      }
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session) {
+        authStatus.textContent = `Signed in as: ${session.user.email}`;
+        loginBox.hidden = true;
+        logoutBtn.hidden = false;
+      } else {
+        authStatus.textContent = 'Not signed in — অ্যাডমিন ইমেইল ও পাসওয়ার্ড দিয়ে লগইন করুন।';
+        loginBox.hidden = false;
+        logoutBtn.hidden = true;
+      }
+    }
+
+    document.getElementById('toggleAdminBtn').addEventListener('click', () => {
+      const panel = document.getElementById('adminPanel');
+      panel.hidden = !panel.hidden;
+      renderStats(getLocalStats());
+      updateAuthUi();
+    });
+
+    document.getElementById('refreshStatsBtn').addEventListener('click', () => {
+      renderStats(getLocalStats());
+      updateAuthUi();
+    });
+
+    document.getElementById('resetStatsBtn').addEventListener('click', () => {
+      const zeroStats = { total: 0, x2: 0, x4: 0, last: '-' };
+      saveLocalStats(zeroStats);
+      renderStats(zeroStats);
+    });
+
+    document.getElementById('adminLoginBtn').addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      const email = document.getElementById('adminEmail').value.trim();
+      const password = document.getElementById('adminPassword').value;
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      if (error) alert(`Login failed: ${error.message}`);
+      await updateAuthUi();
+    });
+
+    document.getElementById('adminLogoutBtn').addEventListener('click', async () => {
+      if (!supabaseClient) return;
+      await supabaseClient.auth.signOut();
+      await updateAuthUi();
+    });
+
+    renderStats(getLocalStats());
+    initSupabaseIfConfigured();
+  </script>
+</body>
+</html>
