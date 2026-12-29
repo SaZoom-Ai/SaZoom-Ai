@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sazoom AI Upscaler</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --card: #131c2e;
+      --border: #25334d;
+      --text: #e6edf7;
+      --muted: #9fb0c8;
+      --accent: #3b82f6;
+      --danger: #ef4444;
+      --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; display: grid; gap: 18px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    h1 { margin: 0 0 6px; font-size: 26px; text-align: center; }
+    .sub { margin: 0 0 18px; color: var(--muted); text-align: center; font-size: 14px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    select, input, button {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      font-size: 14px;
+      background: #0d1524;
+      color: var(--text);
+    }
+    button { cursor: pointer; font-weight: 600; width: auto; }
+    .btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-danger { background: rgba(239, 68, 68, 0.14); border-color: var(--danger); color: #fca5a5; }
+    .drop {
+      border: 1.5px dashed #3b4f75;
+      border-radius: 12px;
+      padding: 18px;
+      text-align: center;
+      margin: 12px 0;
+    }
+    .actions { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .status { font-size: 13px; color: var(--ok); margin-top: 8px; }
+    .err { font-size: 13px; color: #fca5a5; margin-top: 8px; min-height: 18px; }
+    .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 12px; }
+    .stat { background: #0d1524; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
+    .stat small { color: var(--muted); display: block; }
+    .stat strong { font-size: 22px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h1>Sazoom AI Upscaler</h1>
+      <p class="sub">2x ও 4x আনলিমিটেড ইমেজ আপস্কেলার — PNG, JPG ও WEBP এক্সপোর্ট</p>
+      <div class="row">
+        <div>
+          <label for="scaleSelect">আপস্কেল সাইজ</label>
+          <select id="scaleSelect">
+            <option value="2">2x</option>
+            <option value="4">4x</option>
+          </select>
+        </div>
+        <div>
+          <label for="formatSelect">এক্সপোর্ট ফরম্যাট</label>
+          <select id="formatSelect">
+            <option value="png">PNG</option>
+            <option value="jpg">JPG</option>
+            <option value="webp">WEBP</option>
+          </select>
+        </div>
+      </div>
+      <div class="drop">
+        <p style="margin:0 0 10px;">একটি বা একাধিক ছবি সিলেক্ট করুন (কোনো লিমিট নেই)</p>
+        <input id="fileInput" type="file" accept="image/*" multiple />
+      </div>
+      <div class="actions">
+        <label style="margin:0; display:flex; gap:8px; align-items:center; cursor:pointer;">
+          <input id="autoDownload" type="checkbox" style="width:auto;" />
+          আপস্কেল শেষ হলে অটো-ডাউনলোড
+        </label>
+        <button id="clearBtn" class="btn-danger" type="button">Clear All</button>
+      </div>
+      <div id="upscaleStatus" class="status">Ready for unlimited uploads</div>
+      <div id="upscaleErr" class="err"></div>
+    </div>
+
+    <div class="card">
+      <div id="loginBox">
+        <h3 style="margin:0 0 12px;">Admin Login</h3>
+        <div class="row">
+          <div>
+            <label for="emailInput">Email</label>
+            <input id="emailInput" type="email" value="sabbirxxxx06@gmail.com" autocomplete="username" />
+          </div>
+          <div>
+            <label for="passwordInput">Password</label>
+            <input id="passwordInput" type="password" autocomplete="current-password" />
+          </div>
+        </div>
+        <button id="loginBtn" class="btn-primary" type="button">Sign In</button>
+        <div id="loginErr" class="err"></div>
+      </div>
+
+      <div id="adminBox" class="hidden">
+        <div class="panel-head">
+          <h3 style="margin:0;">Admin Panel</h3>
+          <button id="signOutBtn" class="btn-danger" type="button">Sign Out</button>
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button id="refreshBtn" class="btn-primary" type="button">Refresh Stats</button>
+          <button id="resetBtn" class="btn-danger" type="button">Reset Counter</button>
+        </div>
+        <div class="stats">
+          <div class="stat"><small>Total</small><strong id="statTotal">0</strong></div>
+          <div class="stat"><small>2x</small><strong id="stat2x">0</strong></div>
+          <div class="stat"><small>4x</small><strong id="stat4x">0</strong></div>
+          <div class="stat"><small>PNG</small><strong id="statPng">0</strong></div>
+          <div class="stat"><small>JPG</small><strong id="statJpg">0</strong></div>
+          <div class="stat"><small>WEBP</small><strong id="statWebp">0</strong></div>
+        </div>
+        <div id="adminErr" class="err"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_CONFIG = {
+      // নতুন Supabase প্রজেক্টের exact URL এখানে দিন:
+      url: "https://REPLACE_WITH_NEW_PROJECT_REF.supabase.co",
+      // Publishable key (lowercase 'sb_publishable_' ফরম্যাটে সেট করা হয়েছে):
+      anonKey: "sb_publishable_ZiWat3a_lqZaKNvS08YXfw_FK4KFW8d"
+    };
+
+    const sb = window.supabase.createClient(SUPABASE_CONFIG.url, SUPABASE_CONFIG.anonKey);
+
+    const els = {
+      scale: document.getElementById("scaleSelect"),
+      format: document.getElementById("formatSelect"),
+      fileInput: document.getElementById("fileInput"),
+      autoDownload: document.getElementById("autoDownload"),
+      clearBtn: document.getElementById("clearBtn"),
+      upscaleStatus: document.getElementById("upscaleStatus"),
+      upscaleErr: document.getElementById("upscaleErr"),
+      loginBox: document.getElementById("loginBox"),
+      adminBox: document.getElementById("adminBox"),
+      email: document.getElementById("emailInput"),
+      password: document.getElementById("passwordInput"),
+      loginBtn: document.getElementById("loginBtn"),
+      loginErr: document.getElementById("loginErr"),
+      signOutBtn: document.getElementById("signOutBtn"),
+      refreshBtn: document.getElementById("refreshBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      adminErr: document.getElementById("adminErr"),
+      statTotal: document.getElementById("statTotal"),
+      stat2x: document.getElementById("stat2x"),
+      stat4x: document.getElementById("stat4x"),
+      statPng: document.getElementById("statPng"),
+      statJpg: document.getElementById("statJpg"),
+      statWebp: document.getElementById("statWebp")
+    };
+
+    function setAuthUI(session) {
+      const loggedIn = Boolean(session?.user);
+      els.loginBox.classList.toggle("hidden", loggedIn);
+      els.adminBox.classList.toggle("hidden", !loggedIn);
+      if (loggedIn) refreshStats();
+    }
+
+    async function refreshStats() {
+      els.adminErr.textContent = "";
+      const { data, error } = await sb
+        .from("upscale_stats")
+        .select("total_count, x2_count, x4_count, png_count, jpg_count, webp_count")
+        .eq("id", 1)
+        .single();
+      if (error) {
+        els.adminErr.textContent = "Error: " + error.message;
+        return;
+      }
+      els.statTotal.textContent = data?.total_count ?? 0;
+      els.stat2x.textContent = data?.x2_count ?? 0;
+      els.stat4x.textContent = data?.x4_count ?? 0;
+      els.statPng.textContent = data?.png_count ?? 0;
+      els.statJpg.textContent = data?.jpg_count ?? 0;
+      els.statWebp.textContent = data?.webp_count ?? 0;
+    }
+
+    async function upscaleFile(file) {
+      const scale = Number(els.scale.value) === 4 ? 4 : 2;
+      const fmt = els.format.value;
+      const mime = fmt === "jpg" ? "image/jpeg" : fmt === "webp" ? "image/webp" : "image/png";
+
+      const bitmap = await createImageBitmap(file);
+      const canvas = document.createElement("canvas");
+      canvas.width = bitmap.width * scale;
+      canvas.height = bitmap.height * scale;
+      const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
+      ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, mime, 0.92));
+      bitmap.close();
+
+      if (els.autoDownload.checked && blob) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `${file.name.replace(/\.[^.]+$/, "")}_${scale}x.${fmt}`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      }
+
+      const { error } = await sb.rpc("increment_upscale_stat", {
+        p_scale: scale,
+        p_format: fmt
+      });
+      if (error) {
+        els.upscaleErr.textContent = "RPC Error: " + error.message;
+      } else {
+        els.upscaleErr.textContent = "";
+        const { data: sessionData } = await sb.auth.getSession();
+        if (sessionData?.session) refreshStats();
+      }
+    }
+
+    els.fileInput.addEventListener("change", async (e) => {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      els.upscaleStatus.textContent = `Processing ${files.length} file(s)...`;
+      for (const file of files) {
+        await upscaleFile(file);
+      }
+      els.upscaleStatus.textContent = `Completed ${files.length} file(s). Ready for unlimited uploads`;
+    });
+
+    els.clearBtn.addEventListener("click", () => {
+      els.fileInput.value = "";
+      els.upscaleErr.textContent = "";
+      els.upscaleStatus.textContent = "Ready for unlimited uploads";
+    });
+
+    els.loginBtn.addEventListener("click", async () => {
+      els.loginErr.textContent = "";
+      const { data, error } = await sb.auth.signInWithPassword({
+        email: els.email.value.trim(),
+        password: els.password.value
+      });
+      if (error) {
+        els.loginErr.textContent = error.message;
+        return;
+      }
+      setAuthUI(data.session);
+    });
+
+    els.signOutBtn.addEventListener("click", async () => {
+      await sb.auth.signOut();
+      setAuthUI(null);
+    });
+
+    els.refreshBtn.addEventListener("click", refreshStats);
+
+    els.resetBtn.addEventListener("click", async () => {
+      els.adminErr.textContent = "";
+      const { error } = await sb.rpc("reset_upscale_stats");
+      if (error) {
+        els.adminErr.textContent = "Reset Error: " + error.message;
+        return;
+      }
+      refreshStats();
+    });
+
+    sb.auth.getSession().then(({ data }) => setAuthUI(data.session));
+    sb.auth.onAuthStateChange((_event, session) => setAuthUI(session));
+  </script>
+</body>
+</html>
